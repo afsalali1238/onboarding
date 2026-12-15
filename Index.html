@@ -24,9 +24,10 @@
   .mode button{flex:1;font:inherit;font-size:13px;font-weight:600;padding:8px;border-radius:8px;border:1px solid #3A3D44;background:transparent;color:#B7B9BF;cursor:pointer}
   .mode button.on{background:var(--brand);border-color:var(--brand);color:var(--ink)}
   .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-  .steps li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#8D9097;font-weight:500;font-size:14px}
+  .steps li{cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#8D9097;font-weight:500;font-size:14px}
   .steps li .n{width:24px;height:24px;border-radius:50%;border:1.5px solid #3A3D44;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
-  .steps li.done{color:#D8D9DC;cursor:pointer}
+  .steps li.done{color:#D8D9DC}
+  .steps li:hover{background:#22242A;color:#fff}
   .steps li.done .n{background:var(--brand);border-color:var(--brand);color:var(--ink)}
   .steps li.active{background:var(--ink-2);color:#fff}
   .steps li.active .n{border-color:var(--brand);color:var(--brand)}
@@ -559,12 +560,15 @@
   }
 
   /* ---------- conditions: data-if="field=A|B" ---------- */
+  var PREVIEW = { account_type: 'Customer', docs_before_call: 'All', need_now: 'Active need', services: 'Both' };
   function applyIfs(){
     // Two passes so nested conditions settle.
     for (var pass = 0; pass < 2; pass++) {
       $$('[data-if]').forEach(function(el){
         var parts = el.getAttribute('data-if').split('=');
         var cur = val(parts[0]);
+        // Until answered, show the most common path so every page reads when you jump ahead.
+        if (cur === '' && PREVIEW[parts[0]]) cur = PREVIEW[parts[0]];
         var want = parts[1].split('|');
         var on = Array.isArray(cur) ? cur.some(function(c){ return want.indexOf(c) > -1; }) : want.indexOf(cur) > -1;
         el.hidden = !on;
@@ -618,8 +622,8 @@
       if (skipped(id)) cls += ' skip';
       return '<li class="' + cls + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span>' + sec.getAttribute('data-title') + '</li>';
     }).join('');
-    $$('#steps li.done').forEach(function(li){
-      li.addEventListener('click', function(){ if (!li.classList.contains('skip')) go(+li.getAttribute('data-i')); });
+    $$('#steps li').forEach(function(li){
+      li.addEventListener('click', function(){ go(+li.getAttribute('data-i')); });
     });
   }
 
