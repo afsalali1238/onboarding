@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client onboarding call · Kasper</title>
+<style>
+  :root{
+    --brand:#FFC400;--brand-press:#E6B000;--brand-soft:#FFF6D6;
+    --ink:#141518;--ink-2:#2A2C31;--text:#141518;--muted:#5E6169;--line:#E3E4E8;
+    --bg:#F6F6F4;--card:#FFFFFF;--danger:#C62828;--danger-soft:#FDECEC;--ok:#1E7D45;--ok-soft:#E5F4EA;
+    --radius:12px;--font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.5}
+  .app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+  .side{background:var(--ink);color:#fff;padding:28px 22px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+  .brand{font-weight:800;font-size:22px;letter-spacing:-.02em}
+  .brand i{font-style:normal;color:var(--brand)}
+  .side .tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#FFC400;margin:4px 0 24px}
+  .mode{display:flex;gap:6px;margin-bottom:20px}
+  .mode button{flex:1;font:inherit;font-size:13px;font-weight:600;padding:8px;border-radius:8px;border:1px solid #3A3D44;background:transparent;color:#B7B9BF;cursor:pointer}
+  .mode button.on{background:var(--brand);border-color:var(--brand);color:var(--ink)}
+  .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+  .steps li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#8D9097;font-weight:500;font-size:14px}
+  .steps li .n{width:24px;height:24px;border-radius:50%;border:1.5px solid #3A3D44;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+  .steps li.done{color:#D8D9DC;cursor:pointer}
+  .steps li.done .n{background:var(--brand);border-color:var(--brand);color:var(--ink)}
+  .steps li.active{background:var(--ink-2);color:#fff}
+  .steps li.active .n{border-color:var(--brand);color:var(--brand)}
+  .steps li.skip{opacity:.35;text-decoration:line-through}
+  .side .foot{margin-top:auto;font-size:12px;color:#8D9097}
+  .side .foot b{color:#D8D9DC;font-weight:600;word-break:break-all}
+  .lock{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:6px;background:#2A2C31;color:#B7B9BF;font-size:11px}
+
+  main{padding:32px clamp(18px,5vw,64px) 120px;max-width:860px;width:100%}
+  .progress{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:24px}
+  .progress i{display:block;height:100%;background:var(--brand);width:0;transition:width .3s}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  h2{font-size:26px;margin:4px 0 18px;letter-spacing:-.02em;font-weight:800}
+  section.step{display:none}
+  section.step.on{display:block;animation:in .25s ease}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* Script */
+  .say{background:var(--card);border-left:4px solid var(--brand);border-radius:10px;padding:14px 16px 14px 18px;margin:0 0 14px;box-shadow:0 1px 0 var(--line)}
+  .say::before{content:"SAY";display:block;font-size:10px;font-weight:800;letter-spacing:.12em;color:#A07A00;margin-bottom:4px}
+  .say p{margin:0 0 6px;font-size:16px}
+  .say p:last-child{margin:0}
+  .say.alt{border-left-color:var(--ink)}
+  .say.alt::before{content:"IF THEY SAY THIS · SAY";color:var(--muted)}
+  .say.warn{border-left-color:var(--danger);background:var(--danger-soft)}
+  .say.warn::before{content:"FLAG · SAY";color:var(--danger)}
+  .tip{font-size:13px;color:var(--muted);margin:-6px 0 14px}
+  .fill{background:var(--brand-soft);border-radius:4px;padding:0 3px;font-weight:600}
+
+  .block{margin:0 0 22px}
+  .block[hidden],.field[hidden],[hidden]{display:none!important}
+  .field{margin-bottom:16px}
+  .q{display:block;font-weight:600;margin-bottom:8px;font-size:15px}
+  .q small{font-weight:400;color:var(--muted);margin-left:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
+  input[type=text],input[type=email],input[type=tel],input[type=number],input[type=date],select,textarea{
+    width:100%;font:inherit;color:var(--text);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(255,196,0,.35)}
+  .invalid input,.invalid .chips{border-color:var(--danger)!important}
+  .err{color:var(--danger);font-size:13px;margin-top:6px;display:none}
+  .invalid .err{display:block}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;border:1.5px solid transparent;border-radius:12px}
+  .chip{position:relative}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip span{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-weight:500;font-size:14px;user-select:none}
+  .chip span:hover{border-color:#B9BBC2}
+  .chip input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip input:checked+span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--brand)}
+  .chips.big .chip span{padding:12px 18px;font-size:15px;border-radius:12px}
+
+  .drop{border:1.5px dashed #C8CAD0;border-radius:var(--radius);background:var(--card);padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer}
+  .drop:hover,.drop.over{border-color:var(--ink);background:var(--brand-soft)}
+  .drop .t b{display:block;font-size:14px}
+  .drop .t em{font-style:normal;color:var(--muted);font-size:13px}
+  .drop.has{border-style:solid;border-color:var(--ok);background:var(--ok-soft)}
+  .drop input{display:none}
+  .drop .x{margin-left:auto;background:none;border:0;font-size:20px;color:var(--muted);cursor:pointer}
+
+  .nav{display:flex;gap:10px;align-items:center;margin-top:28px;flex-wrap:wrap}
+  .btn{font:inherit;font-weight:700;border-radius:10px;padding:12px 20px;cursor:pointer;border:1.5px solid transparent;display:inline-flex;align-items:center;gap:8px}
+  .btn.primary{background:var(--brand);color:var(--ink)}
+  .btn.primary:hover{background:var(--brand-press)}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+  .btn.ghost:hover{border-color:var(--ink)}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .spacer{flex:1}
+
+  .note{border-radius:10px;padding:12px 14px;font-size:14px;margin:0 0 16px}
+  .note.ok{background:var(--ok-soft);color:var(--ok)}
+  .note.bad{background:var(--danger-soft);color:var(--danger)}
+  .summary{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:14px}
+  .summary div{display:flex;gap:10px;padding:3px 0}
+  .summary b{min-width:150px;color:var(--muted);font-weight:600}
+  pre.msg{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font:inherit;font-size:14px;margin:0 0 12px}
+
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr}
+    .side{position:static;height:auto;padding:18px}
+    .steps{flex-direction:row;flex-wrap:wrap}
+    .steps li{padding:4px 8px;font-size:12px}
+    .grid2,.grid3{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">kasper<i>.</i></div>
+    <div class="tag">Onboarding call · internal</div>
+    <div class="mode">
+      <button type="button" id="modeCall" class="on">New call</button>
+      <button type="button" id="modeUpdate">Add docs</button>
+    </div>
+    <ol class="steps" id="steps"></ol>
+    <div class="foot">Signed in as<br><b><?= staff ?></b><br><span class="lock">Internal · client data</span></div>
+  </aside>
+
+  <main>
+  <!-- ===================== NEW CALL ===================== -->
+  <form id="callForm" autocomplete="off" novalidate>
+    <div class="progress"><i id="bar"></i></div>
+
+    <!-- 0. Before the call -->
+    <section class="step" data-step="prep" data-title="Before the call">
+      <div class="eyebrow">Before you dial</div>
+      <h2>Who are you calling?</h2>
+      <div class="grid2">
+        <div class="field"><label class="q" for="me">Your first name</label><input type="text" id="me" name="me" value=""></div>
+        <div class="field" data-req>
+          <span class="q">Client type</span>
+          <div class="chips big" data-name="account_type">
+            <label class="chip"><input type="radio" name="account_type" value="Customer"><span>Customer</span></label>
+            <label class="chip"><input type="radio" name="account_type" value="Supplier"><span>Supplier</span></label>
+          </div>
+          <div class="err">Choose one</div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field" data-req><label class="q" for="contact_name">Contact name</label><input type="text" id="contact_name" name="contact_name"><div class="err">Enter a name</div></div>
+        <div class="field"><label class="q" for="company_name">Company</label><input type="text" id="company_name" name="company_name"></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label class="q" for="mobile">Mobile</label><input type="tel" id="mobile" name="mobile" placeholder="+971 50 000 0000"><div class="err">Check the number</div></div>
+        <div class="field"><label class="q" for="email">Email</label><input type="email" id="email" name="email"><div class="err">Check the email</div></div>
+        <div class="field"><label class="q" for="emirate">Emirate</label>
+          <select id="emirate" name="emirate"><option value=""></option><option>Dubai</option><option>Abu Dhabi</option><option>Sharjah</option><option>Ajman</option><option>Umm Al Quwain</option><option>Ras Al Khaimah</option><option>Fujairah</option><option>Al Ain</option><option>Oman</option></select>
+        </div>
+      </div>
+      <div class="field" data-req>
+        <span class="q">Did they already send documents?</span>
+        <div class="chips big" data-name="docs_before_call">
+          <label class="chip"><input type="radio" name="docs_before_call" value="All"><span>Yes, licence and TRN</span></label>
+          <label class="chip"><input type="radio" name="docs_before_call" value="Some"><span>Only some</span></label>
+          <label class="chip"><input type="radio" name="docs_before_call" value="None"><span>No</span></label>
+        </div>
+        <div class="err">Choose one</div>
+      </div>
+      <p class="tip">This sets the script. You can upload the files they sent on WhatsApp in the Documents step.</p>
+    </section>
+
+    <!-- 1. Open -->
+    <section class="step" data-step="open" data-title="Open">
+      <div class="eyebrow">1 min</div>
+      <h2>Open the call</h2>
+      <div class="say" data-if="docs_before_call=All|Some">
+        <p>“Hi <span class="fill" data-fill="name"></span>, it's <span class="fill" data-fill="me"></span> from Kasper. Thank you for sharing your trade licence and TRN.”</p>
+        <p>“Do you have about 10 minutes? I'll ask a few quick questions, explain how the platform works, and cover payment terms.”</p>
+      </div>
+      <div class="say" data-if="docs_before_call=None">
+        <p>“Hi <span class="fill" data-fill="name"></span>, it's <span class="fill" data-fill="me"></span> from Kasper. Thanks for registering with us.”</p>
+        <p>“Do you have about 10 minutes? I'll ask a few quick questions, explain how the platform works, and get your account activated.”</p>
+      </div>
+      <div class="field" data-req>
+        <span class="q">How did they answer?</span>
+        <div class="chips big" data-name="call_outcome">
+          <label class="chip"><input type="radio" name="call_outcome" value="Connected"><span>Yes, go ahead</span></label>
+          <label class="chip"><input type="radio" name="call_outcome" value="Call back later"><span>Busy now</span></label>
+          <label class="chip"><input type="radio" name="call_outcome" value="Wrong person"><span>Wrong person</span></label>
+          <label class="chip"><input type="radio" name="call_outcome" value="No answer"><span>No answer</span></label>
+        </div>
+        <div class="err">Choose one</div>
+      </div>
+      <div class="block" data-if="call_outcome=Call back later">
+        <div class="say alt"><p>“No problem. When's a better time, later today or tomorrow?”</p></div>
+        <div class="grid2">
+          <div class="field"><label class="q" for="callback_date">Call back on</label><input type="date" id="callback_date" name="callback_date"></div>
+          <div class="field"><label class="q" for="callback_time">Time</label><input type="text" id="callback_time" name="callback_time" placeholder="e.g. 3pm"></div>
+        </div>
+      </div>
+      <div class="block" data-if="call_outcome=Wrong person">
+        <div class="say alt"><p>“Sorry about that. Who's the right person to speak to about equipment and transport? Could you share their number?”</p></div>
+        <div class="grid2">
+          <div class="field"><label class="q" for="right_contact">Right contact</label><input type="text" id="right_contact" name="right_contact"></div>
+          <div class="field"><label class="q" for="right_contact_phone">Their number</label><input type="tel" id="right_contact_phone" name="right_contact_phone"></div>
+        </div>
+      </div>
+      <div class="block" data-if="call_outcome=No answer">
+        <p class="tip">Skip ahead. You'll get a WhatsApp message to send and a follow-up date.</p>
+      </div>
+    </section>
+
+    <!-- 2. Documents -->
+    <section class="step" data-step="docs" data-title="Documents">
+      <div class="eyebrow">2 min</div>
+      <h2>Documents</h2>
+      <div class="say" data-if="docs_before_call=All">
+        <p>“I have your trade licence and TRN here. Just confirming: the company name on the licence is <span class="fill" data-fill="company"></span>, right?”</p>
+      </div>
+      <div class="say" data-if="docs_before_call=Some|None">
+        <p>“To activate your account, we need your <span data-if="account_type=Customer">trade licence and VAT certificate</span><span data-if="account_type=Supplier">trade licence, VAT certificate, Mulkiya and insurance</span>. Could you WhatsApp them to me now while we talk? I'll stay on the line.”</p>
+      </div>
+      <div class="field" data-if="docs_before_call=Some|None">
+        <span class="q">What did they say?</span>
+        <div class="chips" data-name="docs_response">
+          <label class="chip"><input type="radio" name="docs_response" value="Sending now"><span>Sending now</span></label>
+          <label class="chip"><input type="radio" name="docs_response" value="Will send later"><span>Will send later</span></label>
+          <label class="chip"><input type="radio" name="docs_response" value="Not VAT registered"><span>Not VAT registered</span></label>
+        </div>
+      </div>
+      <div class="say alt" data-if="docs_response=Will send later"><p>“No problem. I'll WhatsApp you a reminder, and your account goes live as soon as they arrive.”</p></div>
+      <div class="say alt" data-if="docs_response=Not VAT registered"><p>“That's fine. The trade licence is enough for now. If you register for VAT later, just send the certificate.”</p></div>
+
+      <div class="say warn" id="expiredSay" hidden><p>“I see the licence expired on <span class="fill" id="expiredDate"></span>. Could you share the renewed one? We need a valid licence to activate the account.”</p></div>
+
+      <div class="block">
+        <span class="q">Trade licence</span>
+        <div class="field"><label class="drop" data-file="trade_license"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><div class="t"><b>Upload trade licence</b><em>PDF, JPG or PNG · max 10 MB</em></div></label></div>
+        <div class="grid3">
+          <div class="field"><label class="q" for="trade_license_no">Licence no.</label><input type="text" id="trade_license_no" name="trade_license_no"></div>
+          <div class="field"><label class="q" for="license_emirate">Issued by</label>
+            <select id="license_emirate" name="license_emirate"><option value=""></option><option>Dubai DET</option><option>Abu Dhabi ADDED</option><option>Sharjah SEDD</option><option>Ajman DED</option><option>Umm Al Quwain DED</option><option>Ras Al Khaimah DED</option><option>Fujairah</option><option>Free zone</option><option>Other</option></select></div>
+          <div class="field"><label class="q" for="license_expiry">Expiry</label><input type="date" id="license_expiry" name="license_expiry"></div>
+        </div>
+        <div class="field"><label class="q" for="legal_name">Legal name on licence <small>if different</small></label><input type="text" id="legal_name" name="legal_name"></div>
+      </div>
+
+      <div class="block">
+        <span class="q">VAT</span>
+        <div class="field">
+          <div class="chips" data-name="vat_registered">
+            <label class="chip"><input type="radio" name="vat_registered" value="Yes"><span>VAT registered</span></label>
+            <label class="chip"><input type="radio" name="vat_registered" value="No"><span>Not registered</span></label>
+          </div>
+        </div>
+        <div data-if="vat_registered=Yes">
+          <div class="grid2">
+            <div class="field"><label class="q" for="trn">TRN <small>15 digits</small></label><input type="text" id="trn" name="trn" inputmode="numeric" maxlength="15"><div class="err">TRN must be 15 digits</div></div>
+            <div class="field"><span class="q">VAT certificate</span><label class="drop" data-file="vat_cert"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><div class="t"><b>Upload certificate</b><em>PDF, JPG or PNG</em></div></label></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block" data-if="account_type=Supplier">
+        <span class="q">Supplier documents</span>
+        <div class="grid3">
+          <div class="field"><label class="drop" data-file="mulkiya"><input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple><div class="t"><b>Mulkiya</b><em>One or more</em></div></label></div>
+          <div class="field"><label class="drop" data-file="insurance"><input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple><div class="t"><b>Insurance</b><em>One or more</em></div></label></div>
+          <div class="field"><label class="drop" data-file="fleet_list"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><div class="t"><b>Fleet list</b><em>PDF or image</em></div></label></div>
+        </div>
+      </div>
+
+      <div class="field"><span class="q">Other documents <small>optional</small></span>
+        <label class="drop" data-file="other_docs"><input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple><div class="t"><b>Upload other files</b><em>e.g. company profile, ID of signatory</em></div></label></div>
+    </section>
+
+    <!-- 3. Needs -->
+    <section class="step" data-step="needs" data-title="Their needs">
+      <div class="eyebrow">4 min · ask, listen, tap</div>
+      <h2 data-if="account_type=Customer">Their needs</h2>
+      <h2 data-if="account_type=Supplier">Their fleet</h2>
+
+      <!-- Customer -->
+      <div data-if="account_type=Customer">
+        <div class="say"><p>“What kind of work is <span class="fill" data-fill="company"></span> doing right now? Do you have a need at the moment, or are you setting up for later?”</p></div>
+        <div class="field">
+          <div class="chips" data-name="need_now">
+            <label class="chip"><input type="radio" name="need_now" value="Active need"><span>Need now</span></label>
+            <label class="chip"><input type="radio" name="need_now" value="Upcoming project"><span>Upcoming project</span></label>
+            <label class="chip"><input type="radio" name="need_now" value="Just exploring"><span>Just exploring</span></label>
+            <label class="chip"><input type="radio" name="need_now" value="Not interested"><span>Not interested</span></label>
+          </div>
+        </div>
+        <div class="say alt" data-if="need_now=Just exploring"><p>“That's fine. Once you're set up, you can send a request any time and we'll quote you.”</p></div>
+        <div class="say alt" data-if="need_now=Not interested"><p>“No problem at all. Can I ask what you use today? If anything changes, just message me.”</p></div>
+
+        <div data-if="need_now=Active need|Upcoming project|Just exploring">
+          <div class="say"><p>“What do you usually need from us: equipment, transport, or both?”</p></div>
+          <div class="field">
+            <div class="chips" data-name="services">
+              <label class="chip"><input type="radio" name="services" value="Equipment"><span>Equipment</span></label>
+              <label class="chip"><input type="radio" name="services" value="Transport"><span>Transport</span></label>
+              <label class="chip"><input type="radio" name="services" value="Both"><span>Both</span></label>
+            </div>
+          </div>
+          <div data-if="services=Equipment|Both">
+            <div class="say"><p>“Which machines come up most?”</p></div>
+            <div class="field"><div class="chips" data-name="equipment" id="equipChips"></div></div>
+          </div>
+          <div data-if="services=Transport|Both">
+            <div class="say"><p>“Which vehicles do you need most?”</p></div>
+            <div class="field"><div class="chips" data-name="vehicles" id="vehicleChips"></div></div>
+          </div>
+          <div class="say"><p>“Roughly how often, and in which areas? Any port, JAFZA or Oman runs?”</p></div>
+          <div class="field"><div class="chips" data-name="frequency">
+            <label class="chip"><input type="radio" name="frequency" value="Daily"><span>Daily</span></label>
+            <label class="chip"><input type="radio" name="frequency" value="Weekly"><span>Weekly</span></label>
+            <label class="chip"><input type="radio" name="frequency" value="Monthly"><span>Monthly</span></label>
+            <label class="chip"><input type="radio" name="frequency" value="Per project"><span>Per project</span></label>
+          </div></div>
+          <div class="field"><div class="chips" data-name="locations" id="locChips"></div></div>
+
+          <div class="say"><p>“How do you arrange this today, and what's the biggest headache with it?”</p></div>
+          <div class="field"><div class="chips" data-name="headache">
+            <label class="chip"><input type="checkbox" name="headache" value="Availability"><span>Availability</span></label>
+            <label class="chip"><input type="checkbox" name="headache" value="Price"><span>Price</span></label>
+            <label class="chip"><input type="checkbox" name="headache" value="Reliability / no-shows"><span>Reliability / no-shows</span></label>
+            <label class="chip"><input type="checkbox" name="headache" value="Slow quotes"><span>Slow quotes</span></label>
+            <label class="chip"><input type="checkbox" name="headache" value="Paperwork"><span>Paperwork</span></label>
+            <label class="chip"><input type="checkbox" name="headache" value="Payment terms"><span>Payment terms</span></label>
+            <label class="chip"><input type="checkbox" name="headache" value="No issues"><span>No issues</span></label>
+          </div></div>
+          <div class="say alt" id="headacheSay" hidden><p>“So the main issue is <span class="fill" id="headacheFill"></span>. Here's how we handle that.”</p></div>
+
+          <div class="say"><p>“Who places the orders on your side, and who approves POs and payments?”</p></div>
+          <div class="grid2">
+            <div class="field"><label class="q" for="orders_by">Places orders <small>name, phone</small></label><input type="text" id="orders_by" name="orders_by"></div>
+            <div class="field"><label class="q" for="approver">Approves POs / payments</label><input type="text" id="approver" name="approver"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supplier -->
+      <div data-if="account_type=Supplier">
+        <div class="say"><p>“Tell me about your fleet. Which equipment and vehicles do you run?”</p></div>
+        <div class="field"><div class="chips" data-name="equipment" id="equipChipsS"></div></div>
+        <div class="field"><div class="chips" data-name="vehicles" id="vehicleChipsS"></div></div>
+        <div class="say"><p>“How many units in total, and which areas do you cover?”</p></div>
+        <div class="field"><label class="q" for="fleet_size">Fleet size</label><input type="number" id="fleet_size" name="fleet_size" min="0"></div>
+        <div class="field"><div class="chips" data-name="coverage" id="covChips"></div></div>
+        <div class="say"><p>“What payment terms do you usually work with?”</p></div>
+        <div class="field"><div class="chips" data-name="supplier_terms">
+          <label class="chip"><input type="radio" name="supplier_terms" value="Advance"><span>Advance</span></label>
+          <label class="chip"><input type="radio" name="supplier_terms" value="On completion"><span>On completion</span></label>
+          <label class="chip"><input type="radio" name="supplier_terms" value="15 days"><span>15 days</span></label>
+          <label class="chip"><input type="radio" name="supplier_terms" value="30 days"><span>30 days</span></label>
+          <label class="chip"><input type="radio" name="supplier_terms" value="45 days"><span>45 days</span></label>
+          <label class="chip"><input type="radio" name="supplier_terms" value="60 days"><span>60 days</span></label>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- 4. How it works -->
+    <section class="step" data-step="explain" data-title="How it works">
+      <div class="eyebrow">3 min · no screen share</div>
+      <h2>Explain how it works</h2>
+      <div class="say" data-if="account_type=Customer">
+        <p>“It's simple. On kasperpro.com you go to Equipment or Transport, pick what you need, add the dates, location and quantity, and send the request.”</p>
+        <p>“Our team sends you a quote. We aim to do that in about 20 minutes. If it works for you, you raise the PO from the quote with your LPO number.”</p>
+        <p>“From there, Kasper takes full responsibility for the job, and you have one contact: me.”</p>
+        <p>“I'll WhatsApp you the link and a short summary after this call.”</p>
+      </div>
+      <div class="say" data-if="account_type=Supplier">
+        <p>“When a client books a job that fits your fleet, our team contacts you with the details: machine, dates and location.”</p>
+        <p>“You confirm availability and your rate. We handle the client, the paperwork and the payment.”</p>
+        <p>“I'll WhatsApp you a short summary after this call.”</p>
+      </div>
+      <div class="field"><span class="q">How did it land?</span>
+        <div class="chips" data-name="explained">
+          <label class="chip"><input type="radio" name="explained" value="Clear"><span>Clear</span></label>
+          <label class="chip"><input type="radio" name="explained" value="Had questions"><span>Had questions</span></label>
+        </div>
+      </div>
+      <div data-if="explained=Had questions">
+        <div class="say alt"><p><b>Rates?</b> “Every request gets its own quote, based on spec, duration and location.”</p>
+          <p><b>Your own fleet?</b> “We manage the full job and take responsibility for it. You deal only with Kasper.”</p>
+          <p><b>Can I just WhatsApp you?</b> “Yes, for anything urgent. Please put requests on the platform too, so your quotes and POs stay in one place.”</p>
+          <p><b>Port or Oman?</b> “Yes, we cover the UAE and Oman, including port movements.”</p></div>
+        <div class="field"><label class="q" for="questions_note">Their questions</label><textarea id="questions_note" name="questions_note"></textarea></div>
+      </div>
+      <p class="tip">Don't say: suppliers, vendors or “our network” · “Freight” (say “Transport”) · a fixed price · that credit is approved.</p>
+    </section>
+
+    <!-- 5. Payment -->
+    <section class="step" data-step="payment" data-title="Payment">
+      <div class="eyebrow">1 min</div>
+      <h2>Payment terms</h2>
+      <div class="say"><p>“For transport we're on cash terms for now. For regular clients we offer credit. I'll send your details to our finance team today for approval and update you.”</p></div>
+      <div class="field"><span class="q">Their response</span>
+        <div class="chips big" data-name="payment_response">
+          <label class="chip"><input type="radio" name="payment_response" value="OK with cash"><span>OK with cash</span></label>
+          <label class="chip"><input type="radio" name="payment_response" value="Wants credit"><span>Wants credit</span></label>
+          <label class="chip"><input type="radio" name="payment_response" value="Will check internally"><span>Will check internally</span></label>
+        </div>
+      </div>
+      <div data-if="payment_response=Wants credit">
+        <div class="say alt"><p>“Most clients start the same way. We can run your first job on cash terms while finance reviews credit.”</p>
+          <p>“Roughly what monthly volume do you expect with us, and who should finance speak to?”</p></div>
+        <div class="field"><div class="chips" data-name="monthly_volume">
+          <label class="chip"><input type="radio" name="monthly_volume" value="Under AED 10k"><span>Under AED 10k</span></label>
+          <label class="chip"><input type="radio" name="monthly_volume" value="AED 10k to 50k"><span>AED 10k to 50k</span></label>
+          <label class="chip"><input type="radio" name="monthly_volume" value="AED 50k to 200k"><span>AED 50k to 200k</span></label>
+          <label class="chip"><input type="radio" name="monthly_volume" value="Over AED 200k"><span>Over AED 200k</span></label>
+        </div></div>
+        <div class="field"><label class="q" for="finance_contact">Finance contact <small>name, email, phone</small></label><input type="text" id="finance_contact" name="finance_contact"></div>
+      </div>
+      <div class="say alt" data-if="payment_response=Will check internally"><p>“Of course. I'll put it in writing in the summary so you can share it with your team.”</p></div>
+    </section>
+
+    <!-- 6. Next job -->
+    <section class="step" data-step="job" data-title="Next job">
+      <div class="eyebrow">1 min</div>
+      <h2>Next job</h2>
+      <div class="say"><p>“Do you have any job coming up in the next two weeks?”</p></div>
+      <div class="field"><div class="chips big" data-name="next_job">
+        <label class="chip"><input type="radio" name="next_job" value="Yes"><span>Yes</span></label>
+        <label class="chip"><input type="radio" name="next_job" value="No"><span>No</span></label>
+      </div></div>
+      <div data-if="next_job=Yes">
+        <div class="say alt"><p>“Great. Send it through the platform today and I'll make sure it's quoted quickly. Or tell me now and I'll set it up for you.”</p></div>
+        <div class="grid2">
+          <div class="field"><label class="q" for="next_job_details">What and where</label><input type="text" id="next_job_details" name="next_job_details"></div>
+          <div class="field"><label class="q" for="next_job_date">When</label><input type="date" id="next_job_date" name="next_job_date"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Close -->
+    <section class="step" data-step="close" data-title="Close and save">
+      <div class="eyebrow">1 min</div>
+      <h2>Close and save</h2>
+      <div class="say" id="closeSay"></div>
+      <div class="grid2">
+        <div class="field" data-req><label class="q" for="status">Status</label>
+          <select id="status" name="status"><option>Verified</option><option>Docs missing</option><option>Credit pending</option><option>Call back</option><option>No response</option><option>Not interested</option><option>Rejected</option></select></div>
+        <div class="field"><label class="q" for="follow_up_date">Follow-up date</label><input type="date" id="follow_up_date" name="follow_up_date"></div>
+      </div>
+      <div class="field"><label class="q" for="next_action">Next action</label><input type="text" id="next_action" name="next_action"></div>
+      <div class="field"><label class="q" for="notes">Notes</label><textarea id="notes" name="notes"></textarea></div>
+      <div class="summary" id="summary"></div>
+      <div class="note bad" id="saveErr" hidden></div>
+    </section>
+
+    <!-- 8. Done -->
+    <section class="step" data-step="done" data-title="Send follow-up">
+      <div class="note ok" id="doneNote"></div>
+      <h2>Send this on WhatsApp</h2>
+      <pre class="msg" id="waMsg"></pre>
+      <div class="nav">
+        <button type="button" class="btn primary" id="copyMsg">Copy message</button>
+        <a class="btn ghost" id="openWa" target="_blank" rel="noopener">Open WhatsApp</a>
+        <a class="btn ghost" id="openFolder" target="_blank" rel="noopener">Client folder</a>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" id="newCall">Start next call</button>
+      </div>
+    </section>
+
+    <div class="nav" id="nav">
+      <button type="button" class="btn ghost" id="back">Back</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn primary" id="next">Next</button>
+    </div>
+  </form>
+
+  <!-- ===================== ADD DOCS / UPDATE ===================== -->
+  <form id="updForm" autocomplete="off" novalidate hidden>
+    <div class="eyebrow">Existing client</div>
+    <h2>Add missing documents</h2>
+    <div class="grid2">
+      <div class="field"><label class="q" for="u_ref">Reference</label><input type="text" id="u_ref" placeholder="CL-261215-0001"></div>
+      <div class="field" style="display:flex;align-items:flex-end"><button type="button" class="btn ghost" id="u_find">Find client</button></div>
+    </div>
+    <div class="note bad" id="u_err" hidden></div>
+    <div id="u_body" hidden>
+      <div class="summary" id="u_sum"></div>
+      <div class="grid2">
+        <div class="field"><label class="drop" data-file="trade_license"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><div class="t"><b>Trade licence</b><em>PDF, JPG or PNG</em></div></label></div>
+        <div class="field"><label class="drop" data-file="vat_cert"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><div class="t"><b>VAT certificate</b><em>PDF, JPG or PNG</em></div></label></div>
+      </div>
+      <div class="grid3" id="u_sup" hidden>
+        <div class="field"><label class="drop" data-file="mulkiya"><input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple><div class="t"><b>Mulkiya</b></div></label></div>
+        <div class="field"><label class="drop" data-file="insurance"><input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple><div class="t"><b>Insurance</b></div></label></div>
+        <div class="field"><label class="drop" data-file="fleet_list"><input type="file" accept=".pdf,.jpg,.jpeg,.png"><div class="t"><b>Fleet list</b></div></label></div>
+      </div>
+      <div class="field"><label class="drop" data-file="other_docs"><input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple><div class="t"><b>Other documents</b></div></label></div>
+      <div class="grid3">
+        <div class="field"><label class="q" for="u_trade_license_no">Licence no.</label><input type="text" id="u_trade_license_no" data-key="trade_license_no"></div>
+        <div class="field"><label class="q" for="u_license_expiry">Licence expiry</label><input type="date" id="u_license_expiry" data-key="license_expiry"></div>
+        <div class="field"><label class="q" for="u_trn">TRN</label><input type="text" id="u_trn" data-key="trn" maxlength="15" inputmode="numeric"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label class="q" for="u_status">Status</label>
+          <select id="u_status" data-key="status"><option value="">Keep as is</option><option>Verified</option><option>Docs missing</option><option>Credit pending</option><option>Call back</option><option>No response</option><option>Not interested</option><option>Rejected</option></select></div>
+        <div class="field"><label class="q" for="u_docs_status">Documents</label>
+          <select id="u_docs_status" data-key="docs_status"><option value="">Keep as is</option><option>Complete</option><option>Missing</option></select></div>
+      </div>
+      <div class="field"><label class="q" for="u_notes">Note</label><input type="text" id="u_notes" data-key="notes"></div>
+      <div class="nav"><button type="button" class="btn primary" id="u_save">Save to client</button></div>
+      <div class="note ok" id="u_ok" hidden></div>
+    </div>
+  </form>
+  </main>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var STAFF = <?!= JSON.stringify(String(staff)) ?>;
+  var EQUIP = ['Excavator','Backhoe Loader','Wheel Loader','Bobcat','Mobile Crane','Forklift','Manlift','Boom Loader','Grader / Dozer','Roller Compactor'];
+  var VEH = ['Flatbed Trailer','Lowbed Trailer','Tipper Truck','Hiab Truck','3-ton Pickup','Water Tanker','Concrete Mixer','Labour Bus'];
+  var LOCS = ['Dubai','Abu Dhabi','Sharjah','Ajman','Umm Al Quwain','Ras Al Khaimah','Fujairah','Al Ain','Jebel Ali Port','JAFZA','KIZAD','Oman'];
+  var MAX = 10 * 1024 * 1024;
+
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var form = $('#callForm');
+
+  function chips(el, name, list, type){
+    el.innerHTML = list.map(function(v){
+      return '<label class="chip"><input type="' + (type || 'checkbox') + '" name="' + name + '" value="' + v + '"><span>' + v + '</span></label>';
+    }).join('');
+  }
+  chips($('#equipChips'), 'equipment', EQUIP);
+  chips($('#vehicleChips'), 'vehicles', VEH);
+  chips($('#equipChipsS'), 'equipment', EQUIP);
+  chips($('#vehicleChipsS'), 'vehicles', VEH);
+  chips($('#locChips'), 'locations', LOCS);
+  chips($('#covChips'), 'coverage', LOCS);
+
+  // Remember the caller's first name on this browser only.
+  var meInput = $('#me');
+  try { meInput.value = localStorage.getItem('kasper_me') || ''; } catch (e) {}
+  if (!meInput.value) meInput.value = (STAFF.split('@')[0].split(/[._]/).pop() || '').replace(/^./, function(c){ return c.toUpperCase(); });
+  meInput.addEventListener('change', function(){ try { localStorage.setItem('kasper_me', meInput.value); } catch (e) {} });
+
+  /* ---------- state ---------- */
+  function val(name){
+    var els = $$('[name="' + name + '"]', form);
+    if (!els.length) return '';
+    if (els[0].type === 'radio') { var c = els.filter(function(e){ return e.checked && visible(e); })[0]; return c ? c.value : ''; }
+    if (els[0].type === 'checkbox') return els.filter(function(e){ return e.checked && visible(e); }).map(function(e){ return e.value; });
+    var v = els.filter(visible)[0] || els[0];
+    return v.value.trim();
+  }
+  function visible(el){
+    for (var n = el; n && n !== form; n = n.parentElement) if (n.hidden) return false;
+    return true;
+  }
+
+  /* ---------- conditions: data-if="field=A|B" ---------- */
+  function applyIfs(){
+    // Two passes so nested conditions settle.
+    for (var pass = 0; pass < 2; pass++) {
+      $$('[data-if]').forEach(function(el){
+        var parts = el.getAttribute('data-if').split('=');
+        var cur = val(parts[0]);
+        var want = parts[1].split('|');
+        var on = Array.isArray(cur) ? cur.some(function(c){ return want.indexOf(c) > -1; }) : want.indexOf(cur) > -1;
+        el.hidden = !on;
+      });
+    }
+    fills();
+    expiry();
+    headache();
+  }
+  function firstName(){ return (val('contact_name') || 'there').split(' ')[0]; }
+  function fills(){
+    var map = { name: firstName(), me: val('me') || 'Afsal', company: val('company_name') || 'your company' };
+    $$('[data-fill]').forEach(function(el){ el.textContent = map[el.getAttribute('data-fill')]; });
+  }
+  function isExpired(){
+    var d = val('license_expiry');
+    if (!d) return false;
+    return new Date(d + 'T23:59:59') < new Date();
+  }
+  function expiry(){
+    var e = isExpired();
+    $('#expiredSay').hidden = !e;
+    if (e) $('#expiredDate').textContent = new Date(val('license_expiry')).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+  }
+  function headache(){
+    var h = (val('headache') || []).filter(function(x){ return x !== 'No issues'; });
+    $('#headacheSay').hidden = !h.length;
+    $('#headacheFill').textContent = h.map(function(x){ return x.toLowerCase(); }).join(' and ');
+  }
+
+  /* ---------- steps ---------- */
+  var STEPS = $$('section.step', form).map(function(s){ return s.getAttribute('data-step'); });
+  var cur = 0, maxSeen = 0;
+
+  function skipped(id){
+    var outcome = val('call_outcome');
+    var notConnected = outcome && outcome !== 'Connected';
+    var supplier = val('account_type') === 'Supplier';
+    var notInterested = val('need_now') === 'Not interested';
+    if (id === 'done') return true;
+    if (notConnected && ['docs','needs','explain','payment','job'].indexOf(id) > -1) return true;
+    if (notInterested && ['explain','payment','job'].indexOf(id) > -1) return true;
+    if (supplier && id === 'payment') return true;
+    return false;
+  }
+
+  function renderSteps(){
+    $('#steps').innerHTML = STEPS.filter(function(id){ return id !== 'done'; }).map(function(id, i){
+      var sec = $('section[data-step="' + id + '"]', form);
+      var cls = i === cur ? 'active' : (i <= maxSeen ? 'done' : '');
+      if (skipped(id)) cls += ' skip';
+      return '<li class="' + cls + '" data-i="' + i + '"><span class="n">' + (i + 1) + '</span>' + sec.getAttribute('data-title') + '</li>';
+    }).join('');
+    $$('#steps li.done').forEach(function(li){
+      li.addEventListener('click', function(){ if (!li.classList.contains('skip')) go(+li.getAttribute('data-i')); });
+    });
+  }
+
+  function go(i){
+    cur = i; maxSeen = Math.max(maxSeen, i);
+    $$('section.step', form).forEach(function(s, k){ s.classList.toggle('on', k === i); });
+    var id = STEPS[i];
+    $('#nav').hidden = id === 'done';
+    $('#back').style.visibility = i === 0 ? 'hidden' : 'visible';
+    $('#next').textContent = id === 'close' ? 'Save call' : 'Next';
+    $('#bar').style.width = Math.round(i / (STEPS.length - 1) * 100) + '%';
+    if (id === 'close') prepareClose();
+    applyIfs();
+    renderSteps();
+    window.scrollTo(0, 0);
+  }
+
+  function step(dir){
+    var i = cur + dir;
+    while (i > 0 && i < STEPS.length - 1 && skipped(STEPS[i])) i += dir;
+    go(Math.max(0, Math.min(i, STEPS.length - 1)));
+  }
+
+  /* ---------- validation per step ---------- */
+  function check(id){
+    var ok = true;
+    function bad(field, cond){ field.classList.toggle('invalid', cond); if (cond) ok = false; }
+    var sec = $('section[data-step="' + id + '"]', form);
+    $$('.field[data-req]', sec).forEach(function(f){
+      if (!visible(f)) return;
+      var input = $('input:not([type=radio]):not([type=checkbox]),select', f);
+      var chipsEl = $('.chips', f);
+      if (chipsEl) bad(f, !val(chipsEl.getAttribute('data-name')));
+      else if (input) bad(f, !input.value.trim());
+    });
+    if (id === 'prep') {
+      var m = $('#mobile'); bad(m.parentElement, !!m.value && !/^[+\d][\d\s-]{6,19}$/.test(m.value.trim()));
+      var e = $('#email'); bad(e.parentElement, !!e.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.value.trim()));
+    }
+    if (id === 'docs') {
+      var t = $('#trn'); bad(t.parentElement, visible(t) && !!t.value && !/^\d{15}$/.test(t.value.trim()));
+    }
+    if (!ok) { var f = $('.invalid', sec); if (f) f.scrollIntoView({ behavior:'smooth', block:'center' }); }
+    return ok;
+  }
+
+  /* ---------- files ---------- */
+  var files = {};
+  function wireDrops(root, store){
+    $$('.drop', root).forEach(function(drop){
+      var key = drop.getAttribute('data-file');
+      var input = $('input', drop);
+      var t = $('.t', drop);
+      var original = t.innerHTML;
+      function show(){
+        var list = store[key] || [];
+        drop.classList.toggle('has', list.length > 0);
+        t.innerHTML = list.length ? '<b>' + list.map(function(f){ return esc(f.name); }).join(', ') + '</b><em>Ready to save</em>' : original;
+        var x = $('.x', drop);
+        if (list.length && !x) {
+          x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×';
+          x.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); store[key] = []; input.value = ''; show(); });
+          drop.appendChild(x);
+        } else if (!list.length && x) x.remove();
+      }
+      function take(list){
+        Array.prototype.forEach.call(list, function(f){
+          if (f.size > MAX) { alert(f.name + ' is larger than 10 MB'); return; }
+          if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { alert(f.name + ': PDF, JPG or PNG only'); return; }
+          if (!input.multiple) store[key] = [];
+          (store[key] = store[key] || []).push(f);
+        });
+        show();
+      }
+      input.addEventListener('change', function(){ take(input.files); });
+      drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('over'); });
+      drop.addEventListener('dragleave', function(){ drop.classList.remove('over'); });
+      drop.addEventListener('drop', function(e){ e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files); });
+    });
+  }
+  wireDrops(form, files);
+
+  function readFiles(store){
+    var keys = Object.keys(store).filter(function(k){ return (store[k] || []).length; });
+    return Promise.all(keys.map(function(k){
+      return Promise.all(store[k].map(function(f){
+        return new Promise(function(res, rej){
+          var r = new FileReader();
+          r.onload = function(){ res({ name: f.name, type: f.type || guessType(f.name), data: String(r.result).split(',')[1] }); };
+          r.onerror = rej;
+          r.readAsDataURL(f);
+        });
+      })).then(function(list){ return [k, list]; });
+    })).then(function(pairs){
+      var out = {}; pairs.forEach(function(p){ out[p[0]] = p[1]; }); return out;
+    });
+  }
+  function guessType(n){ return /\.pdf$/i.test(n) ? 'application/pdf' : /\.png$/i.test(n) ? 'image/png' : 'image/jpeg'; }
+  function has(k){ return (files[k] || []).length > 0; }
+
+  /* ---------- scenario logic ---------- */
+  function docsComplete(){
+    var sup = val('account_type') === 'Supplier';
+    var lic = has('trade_license') && !isExpired();
+    var vat = val('vat_registered') === 'No' || val('docs_response') === 'Not VAT registered' || (has('vat_cert') && /^\d{15}$/.test(val('trn')));
+    var supDocs = !sup || (has('mulkiya') && has('insurance'));
+    return lic && vat && supDocs;
+  }
+  function missingDocs(){
+    var m = [];
+    if (!has('trade_license')) m.push('trade licence');
+    else if (isExpired()) m.push('renewed trade licence');
+    var noVat = val('vat_registered') === 'No' || val('docs_response') === 'Not VAT registered';
+    if (!noVat && !(has('vat_cert') && /^\d{15}$/.test(val('trn')))) m.push('VAT certificate (TRN)');
+    if (val('account_type') === 'Supplier') {
+      if (!has('mulkiya')) m.push('Mulkiya');
+      if (!has('insurance')) m.push('insurance');
+    }
+    return m;
+  }
+  function addDays(n){ var d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+
+  function scenario(){
+    var o = val('call_outcome');
+    if (o === 'No answer') return 'noanswer';
+    if (o === 'Call back later') return 'callback';
+    if (o === 'Wrong person') return 'wrong';
+    if (val('need_now') === 'Not interested') return 'notinterested';
+    if (!docsComplete()) return isExpired() ? 'expired' : 'docs';
+    if (val('payment_response') === 'Wants credit') return 'credit';
+    return 'verified';
+  }
+
+  function prepareClose(){
+    var s = scenario(), status = '', action = '', fu = '', say = '';
+    var nm = esc(firstName());
+    switch (s) {
+      case 'noanswer': status = 'No response'; action = 'Send missed-call message, call again'; fu = addDays(1);
+        say = '<p>No call to close. Save, then send the missed-call message.</p>'; break;
+      case 'callback': status = 'Call back'; action = 'Call back ' + (val('callback_time') || ''); fu = val('callback_date') || addDays(1);
+        say = '<p>“Perfect, I’ll call you then. Thanks, ’ + nm + ’.”</p>'; break;
+      case 'wrong': status = 'Call back'; action = 'Call ' + (val('right_contact') || 'the right contact') + ' ' + (val('right_contact_phone') || ''); fu = addDays(0);
+        say = '<p>“Thanks for your help. I’ll get in touch with them.”</p>'; break;
+      case 'notinterested': status = 'Not interested'; action = 'Check in again in 30 days'; fu = addDays(30);
+        say = '<p>“Thanks for your time, ’ + nm + ’. Your account stays open, so whenever you need equipment or transport, just message me.”</p>'; break;
+      case 'expired':
+      case 'docs': status = 'Docs missing'; action = 'Chase: ' + missingDocs().join(', '); fu = addDays(1);
+        say = '<p>“As soon as I get your ’ + esc(missingDocs().join(’ and ’)) + ’, I’ll activate your account and message you. Thanks, ’ + nm + ’.”</p>'; break;
+      case 'credit': status = 'Credit pending'; action = 'Send details to finance for credit approval'; fu = addDays(3);
+        say = closeVerified(nm); break;
+      default: status = 'Verified'; action = val('next_job') === 'Yes' ? 'Watch for first request: ' + val('next_job_details') : 'Nudge for first request'; fu = addDays(3);
+        say = closeVerified(nm);
+    }
+    // Only auto-fill when the caller hasn't changed them by hand.
+    var st = $('#status'), na = $('#next_action'), fd = $('#follow_up_date');
+    if (!st.dataset.touched) st.value = status;
+    if (!na.dataset.touched) na.value = action.trim();
+    if (!fd.dataset.touched) fd.value = fu;
+    $('#closeSay').innerHTML = say;
+    renderSummary();
+  }
+  function closeVerified(nm){
+    if (val('account_type') === 'Supplier')
+      return '<p>“Your account will be active today. When a job fits your fleet, we’ll contact you. Message me anytime on WhatsApp. Thanks, ’ + nm + ’.”</p>';
+    return '<p>“Your account will be active today. The easiest next step is to send your next requirement through the platform, even a small one.”</p><p>“Message me anytime on WhatsApp. Thanks, ’ + nm + ’.”</p>';
+  }
+  ['status','next_action','follow_up_date'].forEach(function(id){
+    $('#' + id).addEventListener('input', function(){ this.dataset.touched = '1'; });
+  });
+
+  function renderSummary(){
+    var rows = [
+      ['Client', [val('contact_name'), val('company_name')].filter(Boolean).join(' · ')],
+      ['Type', val('account_type')],
+      ['Call', val('call_outcome')],
+      ['Documents', docsComplete() ? 'Complete' : 'Missing: ' + missingDocs().join(', ')],
+      ['Needs', [val('services'), [].concat(val('equipment') || [], val('vehicles') || []).join(', ')].filter(Boolean).join(': ')],
+      ['Payment', val('payment_response')],
+      ['Next job', val('next_job') === 'Yes' ? (val('next_job_details') + ' ' + val('next_job_date')).trim() : val('next_job')],
+    ].filter(function(r){ return r[1] && String(r[1]).trim(); });
+    $('#summary').innerHTML = rows.map(function(r){ return '<div><b>' + r[0] + '</b><span>' + esc(r[1]) + '</span></div>'; }).join('');
+  }
+
+  /* ---------- WhatsApp messages ---------- */
+  function message(s){
+    var n = firstName(), me = val('me') || 'Afsal', sig = '\n\n' + me + ', Kasper';
+    var miss = missingDocs().join(', ');
+    switch (s) {
+      case 'noanswer': return 'Hi ' + n + ', this is ' + me + ' from Kasper. I tried calling about your registration. When is a good time for a quick 10-minute call today or tomorrow?' + sig;
+      case 'callback': return 'Hi ' + n + ', thanks. I\'ll call you ' + (val('callback_date') ? 'on ' + fmt(val('callback_date')) + ' ' : '') + (val('callback_time') || 'as agreed') + '.' + sig;
+      case 'wrong': return 'Hi ' + (val('right_contact') || '').split(' ')[0] + ', this is ' + me + ' from Kasper. ' + n + ' shared your number. Your company registered with us for equipment and transport. Do you have 10 minutes for a quick call today?' + sig;
+      case 'notinterested': return 'Thanks for your time today, ' + n + '. Your Kasper account stays open, so whenever you need equipment or transport, just message me here or send a request on kasperpro.com.' + sig;
+      case 'expired': return 'Hi ' + n + ', thanks for your time today. The trade licence we have expired on ' + fmt(val('license_expiry')) + '. Could you share the renewed one' + (miss.replace(/renewed trade licence,? ?/, '') ? ', plus your ' + miss.replace(/renewed trade licence,? ?/, '') : '') + '? Your account goes live as soon as we have it.' + sig;
+      case 'docs': return 'Hi ' + n + ', thanks for your time today. To activate your Kasper account, please send your ' + miss + '. You can reply here with the PDFs or upload them in your Kasper profile.' + sig;
+      default:
+        if (val('account_type') === 'Supplier') {
+          return 'Thanks for your time today, ' + n + '. Quick summary:\n• Fleet: ' + [].concat(val('equipment') || [], val('vehicles') || []).join(', ') +
+            (val('fleet_size') ? ' (' + val('fleet_size') + ' units)' : '') + '\n• Coverage: ' + (val('coverage') || []).join(', ') +
+            '\n• Your account is verified. When a job fits your fleet, our team will contact you.\nAny questions, message me here.' + sig;
+        }
+        var needs = [val('services') === 'Both' ? 'Equipment and transport' : val('services'), [].concat(val('equipment') || [], val('vehicles') || []).join(', ')].filter(Boolean).join(': ');
+        var locs = (val('locations') || []).join(', ');
+        var credit = val('payment_response') === 'Wants credit'
+          ? 'Cash terms for now. I\'ve sent your details to our finance team for credit approval and will update you.'
+          : 'Cash terms for transport for now. For regular clients we offer credit, so just ask when you\'re ready.';
+        return 'Thanks for your time today, ' + n + '. Quick summary:\n' +
+          (needs ? '• Your needs: ' + needs + (locs ? ', ' + locs : '') + '\n' : '') +
+          '• How to book: kasperpro.com → Equipment or Transport → send a request. We aim to quote in about 20 minutes.\n' +
+          '• Payment: ' + credit + '\n' +
+          '• Account: verified and active.\n' +
+          (val('next_job') === 'Yes' ? '• Your next job: ' + val('next_job_details') + '. Send it on the platform and I\'ll keep an eye on it.\n' : '') +
+          'I\'m your contact for anything. Just message me here.' + sig;
+    }
+  }
+  function fmt(d){ return d ? new Date(d).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : ''; }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+
+  /* ---------- save ---------- */
+  function collect(){
+    var keys = ['account_type','call_outcome','contact_name','company_name','legal_name','mobile','email','emirate','docs_before_call',
+      'trade_license_no','license_emirate','license_expiry','vat_registered','trn','need_now','services','equipment','vehicles','frequency',
+      'locations','headache','orders_by','approver','explained','payment_response','monthly_volume','finance_contact','fleet_size','coverage',
+      'supplier_terms','next_job','next_job_details','next_job_date','status','next_action','follow_up_date'];
+    var d = {};
+    keys.forEach(function(k){ d[k] = val(k); });
+    if (val('docs_response') === 'Not VAT registered') d.vat_registered = 'No';
+    d.docs_status = docsComplete() ? 'Complete' : 'Missing: ' + missingDocs().join(', ');
+    var extra = [];
+    if (val('call_outcome') === 'Call back later') extra.push('Call back: ' + val('callback_date') + ' ' + val('callback_time'));
+    if (val('call_outcome') === 'Wrong person') extra.push('Right contact: ' + val('right_contact') + ' ' + val('right_contact_phone'));
+    if (val('docs_response')) extra.push('Docs: ' + val('docs_response'));
+    if (val('questions_note')) extra.push('Questions: ' + val('questions_note'));
+    if (val('notes')) extra.push(val('notes'));
+    d.notes = extra.join('\n');
+    return d;
+  }
+
+  var saving = false;
+  function save(){
+    if (saving) return;
+    saving = true;
+    var btn = $('#next'); btn.disabled = true; btn.textContent = 'Saving…';
+    $('#saveErr').hidden = true;
+    var s = scenario();
+    var data = collect();
+    readFiles(files).then(function(f){
+      data.files = f;
+      google.script.run
+        .withSuccessHandler(function(res){
+          saving = false; btn.disabled = false;
+          $('#doneNote').textContent = 'Saved as ' + res.ref + ' · ' + res.fileCount + ' file(s) in the client folder.';
+          $('#waMsg').textContent = message(s);
+          $('#openFolder').href = res.folder;
+          var num = val(s === 'wrong' ? 'right_contact_phone' : 'mobile').replace(/[^\d]/g, '');
+          if (num && num.charAt(0) === '0') num = '971' + num.slice(1);
+          $('#openWa').hidden = !num;
+          if (num) $('#openWa').href = 'https://wa.me/' + num + '?text=' + encodeURIComponent($('#waMsg').textContent);
+          go(STEPS.indexOf('done'));
+        })
+        .withFailureHandler(function(err){
+          saving = false; btn.disabled = false; btn.textContent = 'Save call';
+          $('#saveErr').hidden = false; $('#saveErr').textContent = 'Not saved: ' + (err && err.message || err);
+        })
+        .saveCall(data);
+    }).catch(function(){
+      saving = false; btn.disabled = false; btn.textContent = 'Save call';
+      $('#saveErr').hidden = false; $('#saveErr').textContent = 'Could not read a file. Try attaching it again.';
+    });
+  }
+
+  /* ---------- events ---------- */
+  form.addEventListener('change', function(){ applyIfs(); if (STEPS[cur] === 'close') prepareClose(); renderSteps(); });
+  form.addEventListener('input', function(e){ if (e.target.matches('input[type=text],input[type=tel],input[type=date]')) applyIfs(); });
+  $('#next').addEventListener('click', function(){
+    var id = STEPS[cur];
+    if (!check(id)) return;
+    if (id === 'close') save(); else step(1);
+  });
+  $('#back').addEventListener('click', function(){ step(-1); });
+  $('#copyMsg').addEventListener('click', function(){
+    var t = $('#waMsg').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){
+      $('#copyMsg').textContent = 'Copied';
+    }).catch(function(){
+      var r = document.createRange(); r.selectNodeContents($('#waMsg'));
+      var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      document.execCommand('copy'); $('#copyMsg').textContent = 'Copied';
+    });
+    setTimeout(function(){ $('#copyMsg').textContent = 'Copy message'; }, 1500);
+  });
+  $('#newCall').addEventListener('click', function(){
+    var me = val('me');
+    form.reset(); meInput.value = me;
+    Object.keys(files).forEach(function(k){ files[k] = []; });
+    $$('.drop', form).forEach(function(d){ d.classList.remove('has'); var x = $('.x', d); if (x) x.click(); });
+    ['status','next_action','follow_up_date'].forEach(function(id){ delete $('#' + id).dataset.touched; });
+    maxSeen = 0; go(0);
+  });
+
+  /* ---------- mode switch ---------- */
+  $('#modeCall').addEventListener('click', function(){
+    this.classList.add('on'); $('#modeUpdate').classList.remove('on');
+    form.hidden = false; $('#updForm').hidden = true; $('#steps').hidden = false;
+  });
+  $('#modeUpdate').addEventListener('click', function(){
+    this.classList.add('on'); $('#modeCall').classList.remove('on');
+    form.hidden = true; $('#updForm').hidden = false; $('#steps').hidden = true;
+  });
+
+  /* ---------- add docs to existing client ---------- */
+  var ufiles = {};
+  var upd = $('#updForm');
+  wireDrops(upd, ufiles);
+  var uRef = '';
+  $('#u_find').addEventListener('click', function(){
+    var ref = $('#u_ref').value.trim().toUpperCase();
+    $('#u_err').hidden = true; $('#u_body').hidden = true;
+    google.script.run.withSuccessHandler(function(c){
+      uRef = c.ref;
+      var missing = Object.keys(c.has).filter(function(k){ return !c.has[k] && (c.account_type === 'Supplier' || ['trade_license','vat_cert'].indexOf(k) > -1); });
+      $('#u_sum').innerHTML = '<div><b>Client</b><span>' + esc([c.contact_name, c.company_name].filter(Boolean).join(' · ')) + '</span></div>' +
+        '<div><b>Status</b><span>' + esc(c.status) + '</span></div>' +
+        '<div><b>Documents</b><span>' + esc(c.docs_status) + '</span></div>' +
+        '<div><b>Not on file</b><span>' + esc(missing.join(', ').replace(/_/g, ' ') || 'nothing') + '</span></div>';
+      $('#u_sup').hidden = c.account_type !== 'Supplier';
+      $('#u_body').hidden = false; $('#u_ok').hidden = true;
+    }).withFailureHandler(function(err){
+      $('#u_err').hidden = false; $('#u_err').textContent = err && err.message || String(err);
+    }).findClient(ref);
+  });
+  $('#u_save').addEventListener('click', function(){
+    var b = this; b.disabled = true; b.textContent = 'Saving…';
+    var d = {};
+    $$('[data-key]', upd).forEach(function(el){ if (el.value.trim()) d[el.getAttribute('data-key')] = el.value.trim(); });
+    if (d.trn && !/^\d{15}$/.test(d.trn)) { alert('TRN must be 15 digits'); b.disabled = false; b.textContent = 'Save to client'; return; }
+    readFiles(ufiles).then(function(f){
+      d.files = f;
+      google.script.run.withSuccessHandler(function(res){
+        b.disabled = false; b.textContent = 'Save to client';
+        $('#u_ok').hidden = false; $('#u_ok').textContent = 'Saved to ' + res.ref + ' · ' + res.fileCount + ' file(s) added.';
+        Object.keys(ufiles).forEach(function(k){ ufiles[k] = []; });
+        $$('.drop', upd).forEach(function(dr){ var x = $('.x', dr); if (x) x.click(); });
+        $$('[data-key]', upd).forEach(function(el){ el.value = ''; });
+      }).withFailureHandler(function(err){
+        b.disabled = false; b.textContent = 'Save to client';
+        $('#u_err').hidden = false; $('#u_err').textContent = 'Not saved: ' + (err && err.message || err);
+      }).addToClient(uRef, d);
+    });
+  });
+
+  go(0);
+})();
+</script>
+</body>
+</html>
