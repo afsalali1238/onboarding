@@ -806,13 +806,13 @@
   /* ---------- WhatsApp messages ---------- */
   function message(s){
     var n = firstName(), me = val('me') || 'Afsal', sig = '\n\n' + me + ', Kasper';
-    var miss = missingDocs().join(', ');
+    var md = missingDocs(), miss = md.length > 1 ? md.slice(0, -1).join(', ') + ' and ' + md[md.length - 1] : md.join('');
     switch (s) {
       case 'noanswer': return 'Hi ' + n + ', this is ' + me + ' from Kasper. I tried calling about your registration. When is a good time for a quick 10-minute call today or tomorrow?' + sig;
       case 'callback': return 'Hi ' + n + ', thanks. I\'ll call you ' + (val('callback_date') ? 'on ' + fmt(val('callback_date')) + ' ' : '') + (val('callback_time') || 'as agreed') + '.' + sig;
       case 'wrong': return 'Hi ' + (val('right_contact') || '').split(' ')[0] + ', this is ' + me + ' from Kasper. ' + n + ' shared your number. Your company registered with us for equipment and transport. Do you have 10 minutes for a quick call today?' + sig;
       case 'notinterested': return 'Thanks for your time today, ' + n + '. Your Kasper account stays open, so whenever you need equipment or transport, just message me here or send a request on kasperpro.com.' + sig;
-      case 'expired': return 'Hi ' + n + ', thanks for your time today. The trade licence we have expired on ' + fmt(val('license_expiry')) + '. Could you share the renewed one' + (miss.replace(/renewed trade licence,? ?/, '') ? ', plus your ' + miss.replace(/renewed trade licence,? ?/, '') : '') + '? Your account goes live as soon as we have it.' + sig;
+      case 'expired': return 'Hi ' + n + ', thanks for your time today. The trade licence we have expired on ' + fmt(val('license_expiry')) + '. Could you share the renewed one' + (md.length > 1 ? ', plus your ' + md.slice(1).join(' and ') : '') + '? Your account goes live as soon as we have it.' + sig;
       case 'docs': return 'Hi ' + n + ', thanks for your time today. To activate your Kasper account, please send your ' + miss + '. You can reply here with the PDFs or upload them in your Kasper profile.' + sig;
       default:
         if (val('account_type') === 'Supplier') {
